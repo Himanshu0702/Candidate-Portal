@@ -6,4 +6,4 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the environment}
       POSTGRES_USER: ${DB_USERNAME:?Set DB_USERNAME in the environment}
     ports:
-      - '5432'
+      - '5432:5432'
