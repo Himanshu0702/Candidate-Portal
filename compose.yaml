@@ -1,9 +1,15 @@
 services:
   postgres:
-    image: 'postgres:latest'
+    image: 'postgres:18'
     environment:
       POSTGRES_DB: candidate_portal
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the environment}
       POSTGRES_USER: ${DB_USERNAME:?Set DB_USERNAME in the environment}
     ports:
       - '5432:5432'
+    volumes:
+      - candidate_portal_data:/var/lib/postgresql
+
+volumes:
+  candidate_portal_data:
+    name: candidate_portal_data

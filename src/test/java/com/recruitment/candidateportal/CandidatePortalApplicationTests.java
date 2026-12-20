@@ -128,6 +128,37 @@ class CandidatePortalApplicationTests {
     }
 
     @Test
+    void candidateSortOptionsAreAppliedAndUnknownSortIsRejected() throws Exception {
+        String token = registerAndGetToken();
+        mockMvc.perform(post("/api/candidates")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content(candidateJson("ZSortProbe", "Zulu", unique("zulu") + "@example.com", "Pune", "Java", 3)))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/candidates")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType("application/json")
+                        .content(candidateJson("ASortProbe", "Alpha", unique("alpha") + "@example.com", "Delhi", "Java", 5)))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/candidates").header("Authorization", "Bearer " + token)
+                        .param("sort", "name").param("query", "SortProbe"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].lastName", is("Alpha")))
+                .andExpect(jsonPath("$.content[1].lastName", is("Zulu")));
+
+        mockMvc.perform(get("/api/candidates").header("Authorization", "Bearer " + token)
+                        .param("sort", "newest").param("query", "SortProbe"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements", is(2)));
+        mockMvc.perform(get("/api/candidates").header("Authorization", "Bearer " + token)
+                        .param("sort", "updated").param("query", "SortProbe"))
+                .andExpect(jsonPath("$.totalElements", is(2)));
+        mockMvc.perform(get("/api/candidates").header("Authorization", "Bearer " + token).param("sort", "unknown"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void invalidCandidateAndMalformedJsonReturnBadRequest() throws Exception {
         String token = registerAndGetToken();
         mockMvc.perform(post("/api/candidates")

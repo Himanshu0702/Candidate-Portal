@@ -6,6 +6,7 @@ import com.recruitment.candidateportal.candidate.dto.UpdateCandidateRequest;
 import com.recruitment.candidateportal.candidate.mapper.CandidateMapper;
 import com.recruitment.candidateportal.candidate.model.Candidate;
 import com.recruitment.candidateportal.candidate.service.CandidateService;
+import com.recruitment.candidateportal.exception.InvalidSearchCriteriaException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -24,10 +25,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 import static com.recruitment.candidateportal.candidate.mapper.CandidateMapper.toResponse;
-import static org.springframework.http.HttpStatus.BAD_REQUEST;
 
 @RestController
 @Validated
@@ -55,13 +54,21 @@ public class CandidateController {
             @RequestParam(required = false) @Min(0) Integer maxExperience,
             @RequestParam(required = false) String skill,
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(defaultValue = "newest") String sort) {
         if (minExperience != null && maxExperience != null && minExperience > maxExperience) {
-            throw new ResponseStatusException(BAD_REQUEST, "minExperience must be less than or equal to maxExperience");
+            throw new InvalidSearchCriteriaException("minExperience must be less than or equal to maxExperience");
         }
 
+        Sort ordering = switch (sort.trim().toLowerCase()) {
+            case "newest" -> Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+            case "name" -> Sort.by(Sort.Order.asc("lastName"), Sort.Order.asc("firstName"), Sort.Order.asc("id"));
+            case "updated" -> Sort.by(Sort.Order.desc("updatedAt"), Sort.Order.desc("id"));
+            default -> throw new InvalidSearchCriteriaException("sort must be one of: newest, name, updated");
+        };
+
         return candidateService.searchCandidates(query, location, currentTitle, minExperience, maxExperience, skill,
-                        PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "lastName", "firstName")))
+                        PageRequest.of(page, size, ordering))
                 .map(CandidateMapper::toResponse);
     }
 

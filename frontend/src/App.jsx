@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  ArrowDownUp, ArrowLeft, ArrowRight, BriefcaseBusiness, Check, ChevronDown, CircleUserRound, Eye,
+  ArrowLeft, ArrowRight, BriefcaseBusiness, Check, CircleUserRound, Eye,
   Clock3, FileText, Filter, LogOut, MapPin, Plus, Search, ShieldCheck, Sparkles, Trash2, Users, X,
 } from 'lucide-react'
 
@@ -46,6 +46,7 @@ function App() {
   const [page, setPage] = useState({ number: 0, totalPages: 0, totalElements: 0 })
   const [filters, setFilters] = useState(emptyFilters)
   const [draftFilters, setDraftFilters] = useState(emptyFilters)
+  const [sortMode, setSortMode] = useState('newest')
   const [authMode, setAuthMode] = useState('login')
   const [authForm, setAuthForm] = useState({ username: '', password: '' })
   const [modal, setModal] = useState(null)
@@ -59,7 +60,7 @@ function App() {
     if (!currentSession?.accessToken) return
     setLoading(true)
     setError('')
-    const params = new URLSearchParams({ page: String(targetPage), size: '10' })
+    const params = new URLSearchParams({ page: String(targetPage), size: '10', sort: sortMode })
     Object.entries(activeFilters).forEach(([key, value]) => {
       if (value !== '') params.set(key, value)
     })
@@ -73,7 +74,7 @@ function App() {
     } finally {
       setLoading(false)
     }
-  }, [filters, session])
+  }, [filters, session, sortMode])
 
   useEffect(() => {
     if (session) loadCandidates(0, filters, session)
@@ -243,7 +244,7 @@ function App() {
           </section>
 
           <section className="results-panel">
-            <div className="results-heading"><div><h2>Candidate directory</h2><p>{page.totalElements} {page.totalElements === 1 ? 'profile' : 'profiles'} found</p></div><div className="results-tools"><span><ArrowDownUp size={14} /> Last name A–Z</span><button className="view-select">Newest <ChevronDown size={14} /></button></div></div>
+            <div className="results-heading"><div><h2>Candidate directory</h2><p>{page.totalElements} {page.totalElements === 1 ? 'profile' : 'profiles'} found</p></div><div className="results-tools"><label className="sr-only" htmlFor="candidate-sort">Sort candidates</label><select id="candidate-sort" className="view-select" value={sortMode} onChange={(event) => { setSortMode(event.target.value); setPage({ number: 0, totalPages: 0, totalElements: 0 }) }}><option value="newest">Newest</option><option value="name">Last name A–Z</option><option value="updated">Recently updated</option></select></div></div>
             <div className="table-wrap"><table><thead><tr><th>Candidate</th><th>Current role</th><th>Location</th><th>Experience</th><th>Skills</th><th>Updated</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>{loading ? <tr><td colSpan="7"><div className="loading-state"><span className="spinner" />Loading candidate profiles…</div></td></tr> : candidates.length ? candidates.map((candidate, index) => <CandidateRow key={candidate.id} candidate={candidate} index={index} onView={viewCandidate} onEdit={startEdit} onDelete={deleteCandidate} />) : <tr><td colSpan="7"><div className="empty-state"><div className="empty-icon"><Users size={22} /></div><strong>No candidates found</strong><span>Try adjusting your search, or add someone to your directory.</span><button className="secondary-button" onClick={startCreate}><Plus size={15} /> Add candidate</button></div></td></tr>}</tbody>
             </table></div>

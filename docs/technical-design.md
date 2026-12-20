@@ -45,6 +45,7 @@ I reuse the existing `User` entity and `UserRepository` for authentication rathe
 - I expose candidate endpoints to create, view by ID, partially update with `PATCH`, delete, and search/filter candidates.
 - I combine supplied search criteria with a JPA `Specification`. My broad `query` search checks first name, last name, email, title, and location without case sensitivity. I use substring matching for location/title filters, numeric bounds for experience, and case-insensitive exact matching for skills.
 - I return paginated search results. I set the API default to page zero with 20 results and limit page size to 100. My React client asks for 10 results per page.
+- I support three allowlisted orderings through the `sort` query parameter: `newest` (creation time descending), `name` (last name then first name ascending), and `updated` (update time descending). Each ordering has an ID tie-breaker so rows with equal timestamps/names stay in a stable order. The UI sends the selected ordering together with filters and pagination.
 - I use Jakarta Validation for request data. My API returns 404 for a missing candidate, 409 for duplicate candidate email or username, and 400 for invalid request fields. Invalid login returns 401.
 
 ## Authentication and security
@@ -83,13 +84,13 @@ I currently rely on Spring Boot's default application logging and have `spring.j
 
 ## Testing
 
-I have 9 backend tests: 6 Testcontainers-backed API integration tests for context startup, registration/login, candidate CRUD and access control, combined search filters, invalid/malformed requests, and duplicate email; and 3 security utility tests for BCrypt and JWT validation. I ran `mvnw test` successfully on 2026-12-20. I have not added frontend automated tests, dedicated CandidateService unit tests, or exhaustive tests for every validation and database failure scenario.
+I have 9 backend tests: 6 Testcontainers-backed API integration tests for context startup, registration/login, candidate CRUD and access control, combined search filters, invalid/malformed requests, and duplicate email; and 3 security utility tests for BCrypt and JWT validation. I ran `mvnw test` successfully on 2026-12-20. My frontend suite uses Vitest, React Testing Library, and jsdom to cover registration, failed login, combined filter/sort requests, candidate creation, and API errors. I have not added dedicated CandidateService unit tests or exhaustive tests for every validation and database failure scenario.
 
 ## Known limitations and remaining work
 
-- I have not added frontend automated tests or broad CandidateService unit coverage.
 - My candidate skills mapping is lazy, while list results are mapped to response DTOs. I should watch query counts for N+1 behavior and consider a fetch strategy/projection if usage grows.
 - My current database schema strategy is Hibernate `update`; Flyway SQL is present but disabled, so fresh-install and upgrade behavior is not driven by versioned migrations.
-- My Compose database uses `postgres:latest` and has no named data volume. Recreating/removing that container can discard its data; I should pin a PostgreSQL major version and add a named volume for durable local data, with a deliberate migration/back-up plan for existing data.
+- My Compose service pins PostgreSQL to major version 18 and stores data in the named `candidate_portal_data` volume mounted at `/var/lib/postgresql`. A Compose recreation preserves this volume. Existing local database data must be copied into the named volume before switching this configuration; I must not remove the prior anonymous volume until that copy and application check are confirmed.
+- My frontend tests cover key UI/API paths but do not replace browser-level checks of every interaction.
 - I have not added per-user candidate ownership or tenant isolation.
 - I have not added deployment configuration, TLS termination, rate limiting, refresh-token lifecycle, or an audit trail.

@@ -5,14 +5,14 @@ import com.recruitment.candidateportal.auth.dto.LoginRequest;
 import com.recruitment.candidateportal.auth.dto.RegisterRequest;
 import com.recruitment.candidateportal.auth.security.JwtUtil;
 import com.recruitment.candidateportal.auth.util.PasswordHasher;
+import com.recruitment.candidateportal.exception.InvalidCredentialsException;
+import com.recruitment.candidateportal.exception.UsernameAlreadyExistsException;
 import com.recruitment.candidateportal.user.model.User;
 import com.recruitment.candidateportal.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Locale;
 
@@ -31,7 +31,7 @@ public class AuthService {
     public AuthResponse register(RegisterRequest request) {
         String username = normalizeUsername(request.getUsername());
         if (userRepository.existsByUsername(username)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Username is already registered");
+            throw new UsernameAlreadyExistsException("Username is already registered");
         }
 
         User user = new User(username, passwordHasher.hashPassword(request.getPassword()));
@@ -42,9 +42,9 @@ public class AuthService {
     public AuthResponse login(LoginRequest request) {
         String username = normalizeUsername(request.getUsername());
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password"));
+                .orElseThrow(InvalidCredentialsException::new);
         if (!passwordHasher.checkPassword(request.getPassword(), user.getPassword())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
+            throw new InvalidCredentialsException();
         }
         return createAuthResponse(user);
     }
