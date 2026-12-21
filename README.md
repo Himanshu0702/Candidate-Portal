@@ -148,7 +148,6 @@ npm run build
 
 - [Technical design and growth plan](docs/technical-design.md)
 - [AI-assisted development process](docs/ai-usage.md)
-- [Project interview guide and practice questions](docs/Candidate-Portal-Interview-Guide.pdf) ([editable Markdown source](docs/INTERVIEW_GUIDE.md))
 - [Project walkthrough](docs/PROJECT_WALKTHROUGH.md) ([PDF version](docs/Candidate-Portal-Project-Walkthrough.pdf))
 - [Visual UI screenshots PDF](docs/Candidate-Portal-UI-Screenshots.pdf)
 
