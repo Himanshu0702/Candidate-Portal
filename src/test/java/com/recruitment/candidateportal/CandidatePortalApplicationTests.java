@@ -21,8 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(properties = {
-        "security.jwt.secret=dGVzdC1qd3Qtc2VjcmV0LXNoYXJlZC1rZXktMzItYnl0ZXM=",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
+        "security.jwt.secret=dGVzdC1qd3Qtc2VjcmV0LXNoYXJlZC1rZXktMzItYnl0ZXM="
 })
 @AutoConfigureMockMvc
 class CandidatePortalApplicationTests {

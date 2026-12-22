@@ -66,6 +66,25 @@ I use Jakarta Bean Validation to validate incoming request data, including requi
 
 I centralize exception handling using `@ControllerAdvice` in `GlobalExceptionHandler`. It handles custom application exceptions and common Spring MVC validation and request errors, returning appropriate HTTP status codes and structured error responses. For example, duplicate email or username returns 409 Conflict, a missing candidate returns 404 Not Found, invalid credentials return 401 Unauthorized, and invalid request data returns 400 Bad Request. Unexpected exceptions are logged and return a generic 500 Internal Server Error response.
 
+## Growth and scalability plan
+
+If the application grows significantly in terms of users and candidate records, I would evolve the current modular monolith gradually.
+
+Initially, I would improve database performance through indexing, query optimization, connection pooling, pagination, and monitoring. I would also scale the stateless Spring Boot application horizontally by running multiple instances behind a load balancer.
+
+As the application grows further, I would consider transitioning to a microservices architecture based on business capabilities:
+
+- **Authentication Service:** Handles user registration, login, and token management.
+- **Candidate Service:** Handles candidate profiles and CRUD operations.
+- **Search Service:** Handles advanced candidate search and filtering, potentially using a dedicated search engine.
+- **Notification Service:** Handles asynchronous email notifications and other alerts.
+
+An API Gateway would provide a single entry point for the frontend and route requests to the appropriate services. A message broker could support asynchronous communication between services where required.
+
+Each service could be deployed and scaled independently, with appropriate data ownership and database boundaries.
+
+I would make this transition only when the application's traffic, deployment requirements, or team structure justified the additional operational complexity. Until then, the modular monolith would remain simpler to maintain and operate.
+
 ## Logging
 
 I currently rely on Spring Boot's default application logging and have `spring.jpa.show-sql=true` for local development. That prints SQL but is noisy and is not an application-level audit trail. Before production, I would disable SQL logging, add structured operational logs and metrics, and avoid recording credentials, JWTs, or candidate personal data.
