@@ -1,4 +1,4 @@
-# My Technical Design and Growth Plan
+# My Technical Design
 
 ## Scope
 
@@ -58,7 +58,7 @@ My frontend sends the token in the `Authorization` header and stores it in brows
 
 I use PostgreSQL through Docker Compose with database name `candidate_portal` and host port `5432`. I load database and JWT secrets from a root `.env` file, which Spring Boot imports and Docker Compose reads for variable substitution. I ignore that file in Git and provide `.env.example` with placeholders.
 
-For the current local setup, I have `spring.jpa.hibernate.ddl-auto=update` and `spring.flyway.enabled=false`. I have Flyway dependencies and candidate SQL migration files in the project, but I am not applying those migrations at runtime. This helped me iterate locally, but it makes schema state less reproducible. Before production use, I would enable reviewed, versioned Flyway migrations and change Hibernate to validate the schema rather than update it automatically.
+I use Flyway to manage the database schema through versioned SQL migration files in `src/main/resources/db/migration`. Flyway applies these migrations to create and update the database schema. Hibernate uses `spring.jpa.hibernate.ddl-auto=validate` to check that the database schema matches the JPA entities without automatically modifying it.
 
 ## Errors and validation
 
