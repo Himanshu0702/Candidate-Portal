@@ -110,7 +110,7 @@ Springdoc/OpenAPI dependencies are included for API documentation.
 
 ## Database
 
-The application connects to PostgreSQL using the connection values in the root `.env` file. Hibernate manages the local database schema when the backend starts. Candidate records and their skills are stored in PostgreSQL.
+The application connects to PostgreSQL using the connection values in the root `.env` file. Flyway manages database schema creation and versioning through SQL migration files located in `src/main/resources/db/migration`. Hibernate uses `ddl-auto=validate` to verify that the database schema matches the JPA entities without modifying it. Candidate records, their skills, and user accounts are stored in PostgreSQL.
 
 ## Build and tests
 

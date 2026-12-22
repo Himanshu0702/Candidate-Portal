@@ -62,21 +62,9 @@ For the current local setup, I have `spring.jpa.hibernate.ddl-auto=update` and `
 
 ## Errors and validation
 
-I validate required names, email and phone formats, text lengths, nonnegative experience, skill limits, and summary word count at the API boundary. My services check email/username uniqueness and candidate existence. I use the global exception handler for candidate-not-found, duplicate-email, and bean-validation errors. I use Spring's `ResponseStatusException` handling for authentication errors.
+I use Jakarta Bean Validation to validate incoming request data, including required fields, email and phone formats, text lengths, nonnegative experience, and summary word count. My services handle business-level checks such as duplicate email/username detection and candidate existence.
 
-## How I would scale this design
-
-My current modular monolith is enough for the assignment. If record counts and usage grow, I would:
-
-1. Run multiple stateless API instances behind a load balancer. I would keep signing secrets in a managed secret store and plan key rotation.
-2. Add request and database metrics, structured logs, tracing, health checks, rate limits, and alerting. I would disable SQL statement logging in production.
-3. Move schema management to migrations, set connection-pool limits, add backups, and review query plans. I would index fields used by common filters/sorts, such as normalized name, location, title, experience, and skill. If substring search became slow, I would evaluate PostgreSQL full-text/trigram search or a dedicated search index.
-4. Add caching only for read patterns that benefit and for which I can define safe invalidation. I would consider read replicas if database metrics showed the need.
-5. Keep the modules in one deployable application until independent scaling or team ownership gave me a concrete reason to split services. If I split them, I would first define reliable API/event boundaries and service ownership.
-6. Add candidate ownership or tenant boundaries and role/permission checks if the product became multi-tenant or needed recruiter/admin distinctions. Today, I intentionally give every authenticated account the same access.
-7. Add a durable background-processing mechanism only if future work such as bulk imports, report generation, or notifications becomes too slow for an HTTP request. I would avoid a queue until measured requirements justify operating one.
-
-My search endpoint already paginates and combines its optional filters in the database. As records grow, I would review actual query plans before adding indexes, paying particular attention to skill lookups and text substring searches. I would tune the Hikari connection pool against database capacity, then consider caching only for measured, frequently repeated reads with clear invalidation rules. Stateless JWT validation makes multiple application instances possible; I would put them behind a load balancer and centralize metrics and logs so requests can be traced across instances.
+I centralize exception handling using `@ControllerAdvice` in `GlobalExceptionHandler`. It handles custom application exceptions and common Spring MVC validation and request errors, returning appropriate HTTP status codes and structured error responses. For example, duplicate email or username returns 409 Conflict, a missing candidate returns 404 Not Found, invalid credentials return 401 Unauthorized, and invalid request data returns 400 Bad Request. Unexpected exceptions are logged and return a generic 500 Internal Server Error response.
 
 ## Logging
 
@@ -84,13 +72,6 @@ I currently rely on Spring Boot's default application logging and have `spring.j
 
 ## Testing
 
-I have 9 backend tests: 6 Testcontainers-backed API integration tests for context startup, registration/login, candidate CRUD and access control, combined search filters, invalid/malformed requests, and duplicate email; and 3 security utility tests for BCrypt and JWT validation. I ran `mvnw test` successfully on 2026-12-20. My frontend suite uses Vitest, React Testing Library, and jsdom to cover registration, failed login, combined filter/sort requests, candidate creation, and API errors. I have not added dedicated CandidateService unit tests or exhaustive tests for every validation and database failure scenario.
+I have 10 backend tests: 7 integration tests using Spring MockMvc and Testcontainers PostgreSQL, covering application startup, authentication, candidate CRUD, access control, search filters, sorting, validation, and duplicate email handling; and 3 unit tests covering password hashing and JWT validation.
 
-## Known limitations and remaining work
-
-- My candidate skills mapping is lazy, while list results are mapped to response DTOs. I should watch query counts for N+1 behavior and consider a fetch strategy/projection if usage grows.
-- My current database schema strategy is Hibernate `update`; Flyway SQL is present but disabled, so fresh-install and upgrade behavior is not driven by versioned migrations.
-- My Compose service pins PostgreSQL to major version 18 and stores data in the named `candidate_portal_data` volume mounted at `/var/lib/postgresql`. A Compose recreation preserves this volume. Existing local database data must be copied into the named volume before switching this configuration; I must not remove the prior anonymous volume until that copy and application check are confirmed.
-- My frontend tests cover key UI/API paths but do not replace browser-level checks of every interaction.
-- I have not added per-user candidate ownership or tenant isolation.
-- I have not added deployment configuration, TLS termination, rate limiting, refresh-token lifecycle, or an audit trail.
+I also have 5 frontend tests using Vitest, React Testing Library, and jsdom, covering registration, login failure, combined search filters and sorting, candidate creation, and API error handling. I ran the backend and frontend test suites successfully.
